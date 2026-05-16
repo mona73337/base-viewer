@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Base Viewer</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #0a0a0a;
+      color: #fff;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .card {
+      background: #141414;
+      border: 1px solid #222;
+      border-radius: 12px;
+      padding: 32px;
+      width: 100%;
+      max-width: 480px;
+    }
+    h1 { font-size: 20px; margin-bottom: 24px; color: #0052ff; }
+    .stat {
+      display: flex;
+      justify-content: space-between;
+      padding: 12px 0;
+      border-bottom: 1px solid #222;
+      font-size: 14px;
+    }
+    .stat:last-child { border-bottom: none; }
+    .stat span:first-child { color: #888; }
+    .stat span:last-child { font-weight: 600; }
+    input {
+      width: 100%;
+      background: #0a0a0a;
+      border: 1px solid #333;
+      color: #fff;
+      padding: 12px;
+      border-radius: 8px;
+      margin-top: 16px;
+      font-family: monospace;
+      font-size: 13px;
+    }
+    button {
+      width: 100%;
+      background: #0052ff;
+      color: #fff;
+      border: none;
+      padding: 12px;
+      border-radius: 8px;
+      margin-top: 10px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    button:hover { background: #0040cc; }
+    .error { color: #ff4444; margin-top: 12px; font-size: 13px; }
+    .loading { color: #888; margin-top: 12px; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Base Network</h1>
+    <div class="stat">
+      <span>Latest Block</span>
+      <span id="block">Loading...</span>
+    </div>
+    <div class="stat">
+      <span>Chain ID</span>
+      <span>8453</span>
+    </div>
+    
+    <input type="text" id="address" placeholder="0x... (wallet address)">
+    <button onclick="getBalance()">Check Balance</button>
+    <div id="status"></div>
+    
+    <div class="stat" style="margin-top: 16px;">
+      <span>Balance</span>
+      <span id="balance">—</span>
+    </div>
+  </div>
+
+  <script>
+    const RPC = 'https://mainnet.base.org';
+
+    async function rpcCall(method, params = []) {
+      const res = await fetch(RPC, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params })
+      });
+      const data = await res.json();
+      return data.result;
+    }
+
+    async function loadBlock() {
+      const block = await rpcCall('eth_blockNumber');
+      document.getElementById('block').textContent = parseInt(block, 16).toLocaleString();
+    }
+
+    async function getBalance() {
+      const addr = document.getElementById('address').value.trim();
+      const status = document.getElementById('status');
+      const balEl = document.getElementById('balance');
+      
+      if (!addr || !addr.startsWith('0x') || addr.length !== 42) {
+        status.innerHTML = '<div class="error">Enter a valid Base address</div>';
+        return;
+      }
+      
+      status.innerHTML = '<div class="loading">Fetching...</div>';
+      balEl.textContent = '—';
+      
+      try {
+        const bal = await rpcCall('eth_getBalance', [addr, 'latest']);
+        const eth = parseInt(bal, 16) / 1e18;
+        balEl.textContent = eth.toFixed(6) + ' ETH';
+        status.innerHTML = '';
+      } catch (e) {
+        status.innerHTML = '<div class="error">Failed to fetch</div>';
+      }
+    }
+
+    loadBlock();
+    setInterval(loadBlock, 15000);
+  </script>
+</body>
+</html>
